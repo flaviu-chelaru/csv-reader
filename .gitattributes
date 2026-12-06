@@ -1,0 +1,10 @@
+# Keep tests, CI and tooling configuration out of Composer package downloads.
+/.github            export-ignore
+/tests              export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/CONTRIBUTING.md    export-ignore
+/phpcs.xml.dist     export-ignore
+/phpmd.xml.dist     export-ignore
+/phpunit.xml.dist   export-ignore
+/rector.php         export-ignore
