@@ -116,18 +116,23 @@ class Reader implements Iterator, Countable
      */
     public function count(): int
     {
-        $size = $this->file->fstat()['size'];
-        if ($size === 0) {
-            return 0;
+        $this->file->fseek(0);
+
+        $lines = 0;
+        $lastByte = '';
+        while (!$this->file->eof()) {
+            $chunk = $this->file->fread(8192);
+            if ($chunk === '' || $chunk === false) {
+                break;
+            }
+
+            $lines += substr_count($chunk, "\n");
+            $lastByte = $chunk[-1];
         }
 
-        $this->file->seek(PHP_INT_MAX);
-        $lines = $this->file->key() + 1;
-
-        // A newline at the very end of the file does not start another line.
-        $this->file->fseek(-1, SEEK_END);
-        if ($this->file->fread(1) === "\n") {
-            --$lines;
+        // The last line counts even when the file doesn't end with a newline.
+        if ($lastByte !== '' && $lastByte !== "\n") {
+            ++$lines;
         }
 
         return $lines;
