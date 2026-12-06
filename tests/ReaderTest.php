@@ -143,6 +143,21 @@ class ReaderTest extends TestCase
         $this->assertSame(0, $reader->count());
     }
 
+    public function testEmptyFileOnDisk(): void
+    {
+        // vfsStream reports end-of-file before the first read; a real file only after it.
+        $file = (string) tempnam(sys_get_temp_dir(), 'csv-reader');
+
+        try {
+            $reader = new Reader($file, ',', '', "\n");
+            $this->assertSame(0, $reader->count());
+            $reader->rewind();
+            $this->assertFalse($reader->valid());
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testResumeWithTellAndSeek(): void
     {
         $reader = new Reader($this->root->url() . '/csv/trailing-newline.csv', ',', '', "\n");
