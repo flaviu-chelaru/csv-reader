@@ -1,51 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace cfv1000\CsvReader;
 
 use Countable;
 use Iterator;
-use SplFileObject;
 use SplFileInfo;
+use SplFileObject;
 
+/**
+ * @implements Iterator<int, string[]>
+ */
 class Reader implements Iterator, Countable
 {
-    /**
-     * @var SplFileObject
-     */
-    private $file;
+    private readonly SplFileObject $file;
 
     /**
-     * @var string
+     * @param string $file            Path to the CSV file
+     * @param string $columnSeparator Column separator
+     * @param string $enclosure       Column enclosure character(s), trimmed from every value
+     * @param string $lineSeparator   Line separator
      */
-    private $columnSeparator;
-
-    /**
-     * @var string
-     */
-    private $lineSeparator;
-
-    /**
-     * Column enclosure character
-     *
-     * @var string
-     */
-    private $enclosure;
-
-    /**
-     * Reader constructor.
-     *
-     * @param string $columnSeparator
-     * @param string $enclosure
-     * @param string $lineSeparator
-     */
-    public function __construct(string $file, $columnSeparator = ',', $enclosure = '', $lineSeparator = PHP_EOL)
-    {
+    public function __construct(
+        string $file,
+        private readonly string $columnSeparator = ',',
+        private readonly string $enclosure = '',
+        private readonly string $lineSeparator = PHP_EOL,
+    ) {
         $fileInfo = new SplFileInfo($file);
         $this->file = $fileInfo->openFile('rb+');
-
-        $this->columnSeparator = $columnSeparator;
-        $this->lineSeparator = $lineSeparator;
-        $this->enclosure = $enclosure;
 
         $this->next();
     }
@@ -73,9 +57,10 @@ class Reader implements Iterator, Countable
 
         $line = explode($this->columnSeparator, $buffer);
 
-        return array_map(function ($item): string {
-            return trim($item, " \t\n\r\0\x0B\xEF\xBB\xBF" . $this->enclosure);
-        }, $line);
+        return array_map(
+            fn(string $item): string => trim($item, " \t\n\r\0\x0B\xEF\xBB\xBF" . $this->enclosure),
+            $line
+        );
     }
 
     public function key(): int
@@ -101,7 +86,7 @@ class Reader implements Iterator, Countable
      */
     public function tell(): int
     {
-        return $this->file->ftell();
+        return (int) $this->file->ftell();
     }
 
     /**

@@ -9,11 +9,13 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/tests',
     ])
-    ->withSets([
-        \Rector\Set\ValueObject\LevelSetList::UP_TO_PHP_83,
-        \Rector\Set\ValueObject\SetList::CODE_QUALITY,
-        \Rector\Set\ValueObject\SetList::CODING_STYLE,
-        \Rector\Set\ValueObject\SetList::TYPE_DECLARATION,
-        \Rector\Set\ValueObject\SetList::EARLY_RETURN,
-        \Rector\Set\ValueObject\SetList::DEAD_CODE,
-    ]);
+    ->withPhpSets(php83: true)
+    ->withPreparedSets(
+        deadCode: true,
+        codeQuality: true,
+        codingStyle: true,
+        typeDeclarations: true,
+        earlyReturn: true,
+    )
+    ->withComposerBased(phpunit: true)
+    ->withAttributesSets(phpunit: true);

@@ -1,14 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace cfv1000\CsvReader\Tests;
 
 use cfv1000\CsvReader\Reader;
 use org\bovigo\vfs\vfsStream;
+use org\bovigo\vfs\vfsStreamDirectory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ReaderTest extends TestCase
 {
-    public $root;
+    private vfsStreamDirectory $root;
 
     /**
      * @SuppressWarnings(PHPMD.StaticAccess)
@@ -30,31 +34,31 @@ class ReaderTest extends TestCase
                     'A3|B3|C3',
                     'A4|B4|C4',
                     'A5|B5|C5',
-                ])
-            ]
+                ]),
+            ],
         ]);
     }
 
     /**
      * Configurations on column separators
+     *
+     * @return array<string, array{file: string, columnSeparator: string}>
      */
-    public function columnLineSeparatorDataProvider(): array
+    public static function columnLineSeparatorDataProvider(): array
     {
         return [
             'initial file' => [
                 'file' => '/csv/file01.csv',
-                'column separator' => ',',
+                'columnSeparator' => ',',
             ],
             'pipe column separator' => [
                 'file' => '/csv/file02.csv',
-                'column separator' => '|'
+                'columnSeparator' => '|',
             ]
         ];
     }
 
-    /**
-     * @dataProvider columnLineSeparatorDataProvider
-     */
+    #[DataProvider('columnLineSeparatorDataProvider')]
     public function testReader(string $file, string $columnSeparator): void
     {
         $reader = new Reader($this->root->url() . $file, $columnSeparator);
@@ -63,9 +67,7 @@ class ReaderTest extends TestCase
         $this->assertSame(1, $reader->key());
     }
 
-    /**
-     * @dataProvider columnLineSeparatorDataProvider
-     */
+    #[DataProvider('columnLineSeparatorDataProvider')]
     public function testKey(string $file, string $columnSeparator): void
     {
         $reader = new Reader($this->root->url() . $file, $columnSeparator);
@@ -81,9 +83,7 @@ class ReaderTest extends TestCase
         $this->assertSame(5, $reader->count());
     }
 
-    /**
-     * @dataProvider columnLineSeparatorDataProvider
-     */
+    #[DataProvider('columnLineSeparatorDataProvider')]
     public function testRewind(string $file, string $columnSeparator): void
     {
         $reader = new Reader($this->root->url() . $file, $columnSeparator);

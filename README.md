@@ -4,8 +4,8 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/cfv1000/csv-reader.svg?style=flat-square)](https://packagist.org/packages/cfv1000/csv-reader)
 [![Monthly Downloads](https://img.shields.io/packagist/dm/cfv1000/csv-reader.svg?style=flat-square)](https://packagist.org/packages/cfv1000/csv-reader)
 [![License](https://img.shields.io/packagist/l/cfv1000/csv-reader.svg?style=flat-square)](https://github.com/flaviu-chelaru/csv-reader/blob/master/LICENSE)
-[![PHPUnit](https://img.shields.io/badge/PHPUnit-9.5-blue.svg?style=flat-square&logo=php)](https://phpunit.de/)
-[![Rector](https://img.shields.io/badge/Rector-1.2-blueviolet.svg?style=flat-square)](https://getrector.com/)
+[![PHPUnit](https://img.shields.io/badge/PHPUnit-12-blue.svg?style=flat-square&logo=php)](https://phpunit.de/)
+[![Rector](https://img.shields.io/badge/Rector-2-blueviolet.svg?style=flat-square)](https://getrector.com/)
 [![PSR-4](https://img.shields.io/badge/PSR--4-autoload-brightgreen.svg?style=flat-square)](https://www.php-fig.org/psr/psr-4/)
 
 # 🚀 Why Use This Class?
@@ -20,6 +20,19 @@ This class is a solid choice for several reasons:
 **Low-Level Control:** The class gives you fine-grained control over the file pointer with methods like seek() and tell(), which can be useful for advanced operations like resuming a process or navigating to a specific part of the file.
 
 **SplFileObject Utilization:** The class leverages PHP's built-in SplFileObject which is part of the Standard PHP Library (SPL). SplFileObject is an object-oriented interface for file handling, offering a more robust and feature-rich way to interact with files than traditional functions like fopen() and fgetcsv(). This ensures stable and reliable file operations.
+
+# 📦 Requirements & Installation
+- PHP 8.3 or newer (use the `2.x` line for PHP 7.1–8.2)
+
+```bash
+composer require cfv1000/csv-reader
+```
+
+## Upgrading from 2.x
+- PHP 8.3 is now the minimum version.
+- The constructor's `$columnSeparator`, `$enclosure` and `$lineSeparator` parameters are now typed `string`.
+  Passing anything other than a string throws a `TypeError` when the calling file uses `declare(strict_types=1)`.
+- The public API (`current()`, `key()`, `next()`, `rewind()`, `valid()`, `seek()`, `tell()`, `count()`) is unchanged.
 
 # ✍️ Usage Examples
 **Basic Usage**
