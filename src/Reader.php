@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace cfv1000\CsvReader;
 
 use Countable;
+use InvalidArgumentException;
 use Iterator;
 use SplFileInfo;
 use SplFileObject;
@@ -21,6 +22,9 @@ class Reader implements Iterator, Countable
      * @param string $columnSeparator Column separator
      * @param string $enclosure       Column enclosure character(s), trimmed from every value
      * @param string $lineSeparator   Line separator
+     *
+     * @throws InvalidArgumentException When a separator is empty
+     * @throws \RuntimeException        When the file cannot be opened
      */
     public function __construct(
         string $file,
@@ -28,6 +32,14 @@ class Reader implements Iterator, Countable
         private readonly string $enclosure = '',
         private readonly string $lineSeparator = PHP_EOL,
     ) {
+        if ($columnSeparator === '') {
+            throw new InvalidArgumentException('The column separator must not be empty.');
+        }
+
+        if ($lineSeparator === '') {
+            throw new InvalidArgumentException('The line separator must not be empty.');
+        }
+
         $fileInfo = new SplFileInfo($file);
         $this->file = $fileInfo->openFile('rb+');
 
@@ -36,7 +48,16 @@ class Reader implements Iterator, Countable
 
     public function valid(): bool
     {
-        return !$this->file->eof();
+        if ($this->file->eof()) {
+            return false;
+        }
+
+        // A line separator at the very end of the file does not start another row.
+        $position = $this->file->ftell();
+        $hasMoreData = $this->file->fread(1) !== '';
+        $this->file->fseek((int) $position);
+
+        return $hasMoreData;
     }
 
     public function next(): void
@@ -52,8 +73,8 @@ class Reader implements Iterator, Countable
         $buffer = '';
         do {
             $buffer .= $this->file->fread(1);
-            $matchLineSeparator = strpos($buffer, $this->lineSeparator);
-        } while ($this->valid() && !$matchLineSeparator);
+            $matchLineSeparator = str_contains($buffer, $this->lineSeparator);
+        } while (!$this->file->eof() && !$matchLineSeparator);
 
         $line = explode($this->columnSeparator, $buffer);
 
@@ -90,12 +111,25 @@ class Reader implements Iterator, Countable
     }
 
     /**
-     * Will return number of lines in the file
+     * Will return number of lines in the file, counted by "\n" (a trailing newline does not add a line)
      * File cursor will be set to the end of file for it (rewind is required if you want to loop through it)
      */
     public function count(): int
     {
+        $size = $this->file->fstat()['size'];
+        if ($size === 0) {
+            return 0;
+        }
+
         $this->file->seek(PHP_INT_MAX);
-        return $this->file->key() + 1;
+        $lines = $this->file->key() + 1;
+
+        // A newline at the very end of the file does not start another line.
+        $this->file->fseek(-1, SEEK_END);
+        if ($this->file->fread(1) === "\n") {
+            --$lines;
+        }
+
+        return $lines;
     }
 }

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace cfv1000\CsvReader\Tests;
 
 use cfv1000\CsvReader\Reader;
+use InvalidArgumentException;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class ReaderTest extends TestCase
 {
@@ -35,6 +37,9 @@ class ReaderTest extends TestCase
                     'A4|B4|C4',
                     'A5|B5|C5',
                 ]),
+                'trailing-newline.csv' => "A1,B1\nA2,B2\n",
+                'blank-line.csv' => "A1,B1\n\nA3,B3\n",
+                'empty.csv' => '',
             ],
         ]);
     }
@@ -112,5 +117,59 @@ class ReaderTest extends TestCase
 
         $data = $reader->current();
         $this->assertSame(['A4', 'B4', 'C4'], $data);
+    }
+
+    public function testTrailingNewlineDoesNotAddARow(): void
+    {
+        $reader = new Reader($this->root->url() . '/csv/trailing-newline.csv', ',', '', "\n");
+
+        $this->assertSame([['A1', 'B1'], ['A2', 'B2']], iterator_to_array($reader));
+        $this->assertSame(2, $reader->count());
+    }
+
+    public function testBlankLineIsReturnedAsAnEmptyRow(): void
+    {
+        $reader = new Reader($this->root->url() . '/csv/blank-line.csv', ',', '', "\n");
+
+        $this->assertSame([['A1', 'B1'], [''], ['A3', 'B3']], iterator_to_array($reader));
+        $this->assertSame(3, $reader->count());
+    }
+
+    public function testEmptyFile(): void
+    {
+        $reader = new Reader($this->root->url() . '/csv/empty.csv', ',', '', "\n");
+
+        $this->assertSame([], iterator_to_array($reader));
+        $this->assertSame(0, $reader->count());
+    }
+
+    public function testResumeWithTellAndSeek(): void
+    {
+        $reader = new Reader($this->root->url() . '/csv/trailing-newline.csv', ',', '', "\n");
+        $this->assertSame(['A1', 'B1'], $reader->current());
+        $position = $reader->tell();
+
+        $resumed = new Reader($this->root->url() . '/csv/trailing-newline.csv', ',', '', "\n");
+        $resumed->seek($position);
+        $this->assertSame(['A2', 'B2'], $resumed->current());
+        $this->assertFalse($resumed->valid());
+    }
+
+    public function testEmptyColumnSeparatorIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Reader($this->root->url() . '/csv/file01.csv', '');
+    }
+
+    public function testEmptyLineSeparatorIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Reader($this->root->url() . '/csv/file01.csv', ',', '', '');
+    }
+
+    public function testMissingFileThrows(): void
+    {
+        $this->expectException(RuntimeException::class);
+        new Reader($this->root->url() . '/csv/missing.csv');
     }
 }
