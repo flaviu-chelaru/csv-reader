@@ -22,17 +22,13 @@ This class is a solid choice for several reasons:
 **SplFileObject Utilization:** The class leverages PHP's built-in SplFileObject which is part of the Standard PHP Library (SPL). SplFileObject is an object-oriented interface for file handling, offering a more robust and feature-rich way to interact with files than traditional functions like fopen() and fgetcsv(). This ensures stable and reliable file operations.
 
 # 📦 Requirements & Installation
-- PHP 8.3 or newer (use the `2.x` line for PHP 7.1–8.2)
+- PHP 8.3 or newer from version 2.1.0. Projects on PHP 7.1–8.2 automatically get 2.0.5, the last release that supports them.
 
 ```bash
 composer require cfv1000/csv-reader
 ```
 
-## Upgrading from 2.x
-- PHP 8.3 is now the minimum version.
-- The constructor's `$columnSeparator`, `$enclosure` and `$lineSeparator` parameters are now typed `string`.
-  Passing anything other than a string throws a `TypeError` when the calling file uses `declare(strict_types=1)`.
-- The public API (`current()`, `key()`, `next()`, `rewind()`, `valid()`, `seek()`, `tell()`, `count()`) is unchanged.
+The constructor's `$columnSeparator`, `$enclosure` and `$lineSeparator` arguments must be strings.
 
 # ✍️ Usage Examples
 **Basic Usage**
