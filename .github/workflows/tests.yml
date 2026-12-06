@@ -140,7 +140,10 @@ jobs:
         with:
           php-version: '8.3'
           coverage: none
-          tools: phpmd
+          tools: composer:v2
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@v3
 
       - name: Run PHPMD
-        run: phpmd src,tests github cleancode,codesize,controversial,design,naming,unusedcode
+        run: vendor/bin/phpmd src,tests github cleancode,codesize,controversial,design,naming,unusedcode
