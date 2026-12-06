@@ -126,13 +126,5 @@ jobs:
       - name: Install dependencies
         uses: ramsey/composer-install@v3
 
-      - name: PHPMD rule names (temporary)
-        run: vendor/bin/phpmd analyze src tests --format json --no-progress --ignore-violations-on-exit
-
       - name: Run PHPMD
-        run: >-
-          vendor/bin/phpmd analyze src tests
-          --format github
-          --no-progress
-          --ruleset cleancode --ruleset codesize --ruleset controversial
-          --ruleset design --ruleset naming --ruleset unusedcode
+        run: vendor/bin/phpmd analyze src tests --format github --no-progress --ruleset phpmd.xml.dist
