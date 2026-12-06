@@ -1,6 +1,6 @@
 {
   "name": "cfv1000/csv-reader",
-  "description": "Another PHP csv reader",
+  "description": "Memory-efficient, iterable CSV reader with custom separators and resumable reading via tell() and seek()",
   "type": "library",
   "license": "MIT",
   "keywords": [
