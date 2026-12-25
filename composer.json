@@ -16,7 +16,7 @@
     "line-endings",
     "resume",
     "seek",
-    "splfileobject"
+    "stream"
   ],
   "require": {
     "php": "^8.3"

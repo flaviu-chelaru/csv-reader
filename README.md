@@ -10,21 +10,22 @@
 [![PSR-4](https://img.shields.io/badge/PSR--4-autoload-brightgreen.svg?style=flat-square)](https://www.php-fig.org/psr/psr-4/)
 
 # 🚀 Why Use This Class?
-**Memory efficiency:** the reader implements `Iterator`, so it reads the file one row at a time instead of loading it into an array. You can process multi-gigabyte files with a small, constant amount of memory.
+**Memory efficiency:** the readers implement `Iterator`, so they read one row at a time instead of loading the source into an array. You can process multi-gigabyte files or streams with a small, constant amount of memory.
 
 **Custom separators:** you choose the column separator, the line separator and the enclosure characters to strip, so it can read files that don't use commas and newlines.
 
 **Pause and resume:** `tell()` returns the byte position after the last row read, and `seek()` jumps back to it, so a long-running import can stop and pick up where it left off, even in another process.
 
-**Countable and iterable:** use it directly in `foreach`, and get the number of lines with `count()`.
+**Countable and iterable:** use a reader directly in `foreach`, and get the number of lines with `count()`.
 
-**Built on `SplFileObject`:** file access goes through PHP's standard SPL file handling.
+**Files and streams:** `FileReader` opens a path. `StreamReader` reads an already open stream resource, such as `php://memory` or a `fopen()` handle.
 
 ## ⚠️ Limitations
 This is a simple, fast splitter, not a full CSV parser:
 
 - **Quoted fields that contain the column separator or a line break are not supported.** The enclosure characters are only trimmed from the start and end of each value, so `"a","b,c"` is read as `["a", "b", "c"]`. If your files need this, use [`fgetcsv()`](https://www.php.net/fgetcsv) or `SplFileObject` with the `READ_CSV` flag instead.
 - Spaces, tabs, line-break characters and a UTF-8 byte order mark are also trimmed from every value.
+- `rewind()`, `seek()` and `count()` need a seekable stream. Sequential reading still works on a non-seekable stream.
 
 # 📦 Requirements & Installation
 - PHP 8.3 or newer from version 2.1.0. Projects on PHP 7.1–8.2 automatically get 2.0.5, the last release that supports them.
@@ -35,17 +36,27 @@ composer require cfv1000/csv-reader
 
 # 📖 API
 ```php
-new Reader(
+new FileReader(
     string $file,
+    string $columnSeparator = ',',
+    string $enclosure = '',
+    string $lineSeparator = PHP_EOL,
+)
+
+new StreamReader(
+    resource $stream,
     string $columnSeparator = ',',
     string $enclosure = '',
     string $lineSeparator = PHP_EOL,
 )
 ```
 
+`Reader` remains as an alias of `FileReader`.
+
 | Parameter | Default | Description |
 |---|---|---|
-| `$file` | | Path to the file. |
+| `$file` | | Path to the file. Used by `FileReader`. |
+| `$stream` | | Open stream resource. Used by `StreamReader`. The caller keeps ownership of the stream. |
 | `$columnSeparator` | `','` | Splits each row into values. Must not be empty. |
 | `$enclosure` | `''` | Characters trimmed from the start and end of every value, for example `'"'`. |
 | `$lineSeparator` | `PHP_EOL` | Ends each row. Must not be empty. See [Line endings](#line-endings). |
@@ -57,11 +68,13 @@ new Reader(
 | `next()`, `rewind()`, `valid()` | Standard `Iterator` methods; `rewind()` goes back to the first row. |
 | `tell(): int` | Byte position after the last row read. |
 | `seek(int $offset)` | Moves to a byte position previously returned by `tell()`. |
-| `count(): int` | Number of lines in the file. Moves to the end of the file; call `rewind()` before reading again. |
+| `count(): int` | Number of lines in the source. Moves to the end; call `rewind()` before reading again. |
 
 **Errors**
 - An empty `$columnSeparator` or `$lineSeparator` throws `InvalidArgumentException`.
 - A file that can't be opened throws `RuntimeException`.
+- A value that is not an open stream resource throws `InvalidArgumentException`.
+- `rewind()`, `seek()` or `count()` on a non-seekable stream throws `RuntimeException`.
 
 # ✍️ Usage Examples
 ## Basic usage
@@ -72,9 +85,9 @@ To read a comma-separated file, provide the file path:
 
 require 'vendor/autoload.php';
 
-use cfv1000\CsvReader\Reader;
+use cfv1000\CsvReader\FileReader;
 
-$csv = new Reader('path/to/your/file.csv');
+$csv = new FileReader('path/to/your/file.csv');
 
 foreach ($csv as $line) {
     print_r($line);
@@ -82,6 +95,29 @@ foreach ($csv as $line) {
 ```
 
 A line separator at the end of the file doesn't produce an extra row. A blank line in the middle of the file is returned as `['']`.
+
+## Reading from a stream
+Pass an open stream resource to `StreamReader`:
+
+```php
+<?php
+
+require 'vendor/autoload.php';
+
+use cfv1000\CsvReader\StreamReader;
+
+$stream = fopen('php://memory', 'rb+');
+fwrite($stream, "name,city\nAda,London\n");
+rewind($stream);
+
+$csv = new StreamReader($stream);
+
+foreach ($csv as $line) {
+    print_r($line);
+}
+
+fclose($stream);
+```
 
 ## Custom separators and enclosures
 For a semicolon-separated file with quoted values:
@@ -91,9 +127,9 @@ For a semicolon-separated file with quoted values:
 
 require 'vendor/autoload.php';
 
-use cfv1000\CsvReader\Reader;
+use cfv1000\CsvReader\FileReader;
 
-$csv = new Reader('path/to/your/semicolon_file.csv', ';', '"');
+$csv = new FileReader('path/to/your/semicolon_file.csv', ';', '"');
 
 foreach ($csv as $line) {
     print_r($line); // "a";"b" is read as ['a', 'b']
@@ -104,8 +140,8 @@ foreach ($csv as $line) {
 The default line separator is `PHP_EOL`: `"\n"` on Linux and macOS, `"\r\n"` on Windows. If a file was created on another system, pass its line separator explicitly:
 
 ```php
-$unixFile = new Reader('export.csv', ',', '', "\n");
-$windowsFile = new Reader('export.csv', ',', '', "\r\n");
+$unixFile = new FileReader('export.csv', ',', '', "\n");
+$windowsFile = new FileReader('export.csv', ',', '', "\r\n");
 ```
 
 ## Pausing and resuming
@@ -116,9 +152,9 @@ Save the position returned by `tell()`, then pass it to `seek()` later, even fro
 
 require 'vendor/autoload.php';
 
-use cfv1000\CsvReader\Reader;
+use cfv1000\CsvReader\FileReader;
 
-$csv = new Reader('path/to/your/file.csv');
+$csv = new FileReader('path/to/your/file.csv');
 
 foreach ($csv as $line) {
     importRow($line);
@@ -130,7 +166,7 @@ foreach ($csv as $line) {
 }
 
 // Later, in another request or process:
-$csv = new Reader('path/to/your/file.csv');
+$csv = new FileReader('path/to/your/file.csv');
 $csv->seek((int) file_get_contents('import.position'));
 
 while ($csv->valid()) {
@@ -149,9 +185,9 @@ Use `count()` to get the number of lines:
 
 require 'vendor/autoload.php';
 
-use cfv1000\CsvReader\Reader;
+use cfv1000\CsvReader\FileReader;
 
-$csv = new Reader('path/to/your/file.csv');
+$csv = new FileReader('path/to/your/file.csv');
 
 echo 'Total lines: ' . count($csv) . PHP_EOL;
 
