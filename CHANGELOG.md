@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is based on
 [Semantic Versioning](https://semver.org/). Releases before 2.1.0 are listed on the
 [GitHub releases page](https://github.com/flaviu-chelaru/csv-reader/releases).
 
+## [Unreleased]
+
+### Added
+- `FileReader` reads CSV from a file path.
+- `StreamReader` reads CSV from an open stream resource. The caller keeps ownership of the stream.
+
+### Changed
+- Shared row reading lives in the readers themselves instead of `SplFileObject`.
+- `key()` starts at 0 after construction. `foreach` keys were already 0-based.
+- `Reader` remains as an alias of `FileReader`.
+
 ## [2.1.0]
 
 ### Changed
@@ -32,4 +43,5 @@ All notable changes to this project are documented here. The format is based on
   conventional branch name checks to CI.
 - Package downloads no longer include tests, CI and tooling configuration.
 
+[Unreleased]: https://github.com/flaviu-chelaru/csv-reader/compare/2.1.0...HEAD
 [2.1.0]: https://github.com/flaviu-chelaru/csv-reader/compare/2.0.5...2.1.0
